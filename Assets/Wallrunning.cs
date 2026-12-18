@@ -58,6 +58,7 @@ public class Wallrunning : MonoBehaviour
 
         playerController.AddImpulse3(wallForward, wallRunForce);
 
-        Debug.Log("wallrun");
+        //Debug.Log("wallrun");
+
     }
 }

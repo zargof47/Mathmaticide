@@ -3,8 +3,6 @@ using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.ProBuilder;
-using static UnityEditor.ShaderGraph.Internal.KeywordDependentCollection;
-using static UnityEngine.ProBuilder.AutoUnwrapSettings;
 
 public class PlayerController : MonoBehaviour
 {
@@ -14,6 +12,8 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private float jumpForce = 8f;
     [SerializeField] private float gravity = 22f;
     [SerializeField] private float initialFallVelocity = -2f;
+    [SerializeField] private float addCap = 2f;
+    [SerializeField] private bool allowRamping = true;
 
     [Header("Ground Settings")]
     [SerializeField] private float groundAccel = 6f;
@@ -45,15 +45,17 @@ public class PlayerController : MonoBehaviour
     private Vector3 addVelocity;
     private Vector3 finalVelocity;
     private float verticalVelocity;
+
+    //Ground Logic
     private Vector3 groundNormal;
+    private Vector3 groundProject;
+    private bool wasGrounded;
+    private bool isGrounded;
+    private bool onSlope;
 
     //Other
-    private bool wasGrounded;
-    private bool wasOnSlope;
-    private bool isGrounded;
     private float skinWidth = 0.015f;
-    private bool onSlope;
-    private Vector3 groundProject;
+
 
     void OnEnable()
     {
@@ -69,12 +71,13 @@ public class PlayerController : MonoBehaviour
         moveAction.action.canceled -= StoreMovementInput;
 
         jumpAction.action.performed -= JumpInput;
-
     }
 
     void Awake()
     {
         skinWidth = characterController.skinWidth;
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
     }
 
     void Update()
@@ -82,12 +85,12 @@ public class PlayerController : MonoBehaviour
         //CheckGround();
         isGrounded = characterController.isGrounded;
 
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false; 
-
         HandleGravity();
         HandleMovement();
+    }
 
+    void FixedUpdate()
+    {
         //textMeshProUGUI.text = Mathf.RoundToInt(characterController.velocity.magnitude).ToString();
         textMeshProUGUI.text = ($"{Mathf.RoundToInt(verticalVelocity)}, {Mathf.RoundToInt(new Vector3(characterController.velocity.x, 0f, characterController.velocity.z).magnitude)}");
     }
@@ -146,8 +149,6 @@ public class PlayerController : MonoBehaviour
         //Rampping
         Rampping();
 
-        
-
         //Collisions
         CollisionResponse();
 
@@ -159,7 +160,8 @@ public class PlayerController : MonoBehaviour
         characterController.Move((finalVelocity) * Time.deltaTime);
 
         wasGrounded = isGrounded;
-        wasOnSlope = onSlope;
+
+
 
         //Debugging
         Debug.DrawRay(transform.position, currentVelocity, Color.pink);
@@ -169,24 +171,6 @@ public class PlayerController : MonoBehaviour
         //Debug.Log($"{wasGrounded}, {isGrounded}, {onSlope}");
         //Debug.Log($"{currentVelocity}, {addVelocity}, {finalMove}");
         //Debug.Log($"{currentVelocity}, {secondVelocity}, {addVelocity}");
-    }
-
-    private void CheckGround()
-    {
-        RaycastHit hit;
-        isGrounded = Physics.SphereCast(transform.position, playerCollider.bounds.extents.y, Vector3.down, out hit, 0.2f);
-        float angle = Vector3.Angle(Vector3.up, hit.normal);
-
-        if (isGrounded)
-        {
-            //check if we are on a slope and or ground
-            isGrounded = angle < 60f;
-            onSlope = angle > 0f;
-        }
-
-        //if not on slope, make the ground vector up mimicing the normal of a flat surface
-        onSlope = false;
-        groundNormal = Vector3.up;
     }
 
     private void Rampping()
@@ -201,11 +185,13 @@ public class PlayerController : MonoBehaviour
             groundProject = Vector3.ProjectOnPlane(currentVelocity, groundNormal).normalized * currentSpeed;
             currentVelocity = groundProject;
 
-            
+            float angle = Vector3.Angle(Vector3.up, groundNormal);
+
             //checks if we are not only just leaving the ground, but also just leaving a slope
-            if (wasGrounded && !isGrounded)
+            if (allowRamping && wasGrounded && !isGrounded && angle > 1f)
             {
-                verticalVelocity = currentVelocity.y + jumpForce;
+                if (currentVelocity.y <= 0) verticalVelocity = currentVelocity.y;
+                if (currentVelocity.y > 0) verticalVelocity = currentVelocity.y + jumpForce;
                 //Debug.Log("slopejump");
             }
             
@@ -222,8 +208,8 @@ public class PlayerController : MonoBehaviour
         Vector3 residualVelocity = currentVelocity - secondVelocity;
 
         Vector3 frameMove = normalVelocity * Time.deltaTime;
-
         float distance = frameMove.magnitude + skinWidth;
+
         RaycastHit hit;
 
         //cast to the direction moving
@@ -263,7 +249,7 @@ public class PlayerController : MonoBehaviour
         {
             float wishSpeed = direction.magnitude * speed;
             maxAirSpeed = wishSpeed;
-            if (wishSpeed > 2f) wishSpeed = 2f;
+            if (wishSpeed > addCap) wishSpeed = addCap;
 
             float currentSpeed = Vector3.Dot(currentVelocity, direction); //direction = wishV
             float addSpeed = wishSpeed - currentSpeed; //returns how much speed is left allowed, also wont add if result is negative
@@ -288,7 +274,7 @@ public class PlayerController : MonoBehaviour
 
         float wishSpeed = direction.magnitude * speed;
         maxGroundSpeed = wishSpeed;
-        if (wishSpeed > 2f) wishSpeed = 2f;
+        if (wishSpeed > addCap) wishSpeed = addCap;
 
         float currentSpeed = Vector3.Dot(currentVelocity, direction); //direction = wishV
         float addSpeed = maxGroundSpeed - currentSpeed; //returns how much speed is left allowed, also wont add if result is negative
@@ -356,5 +342,25 @@ public class PlayerController : MonoBehaviour
             onSlope = false;
             groundNormal = Vector3.up;
         }
+
+
+        private void CheckGround()
+    {
+        RaycastHit hit;
+        isGrounded = Physics.SphereCast(transform.position, playerCollider.bounds.extents.y, Vector3.down, out hit, 0.2f);
+        float angle = Vector3.Angle(Vector3.up, hit.normal);
+
+        if (isGrounded)
+        {
+            //check if we are on a slope and or ground
+            isGrounded = angle < 60f;
+            onSlope = angle > 0f;
+        }
+
+        //if not on slope, make the ground vector up mimicing the normal of a flat surface
+        onSlope = false;
+        groundNormal = Vector3.up;
+    }
+
     }*/
 }
