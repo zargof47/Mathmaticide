@@ -17,28 +17,35 @@ public class Interactor : MonoBehaviour
 
     private float targetAlpha = 0f;
 
-    void FixedUpdate()
+    void Update()
     {
         targetAlpha = 0f;
+        
         Ray ray = new Ray(interactorSource.position, interactorSource.forward);
         if (Physics.Raycast(ray, out RaycastHit hit, interactRange))
         {
             if (hit.collider.gameObject.TryGetComponent(out Interactable interactObj))
             {
                 interactText.alpha = 1f;
-                StartCoroutine(FadeText2(targetAlpha));
                 interactObj.Hover();
                 if (Input.GetKeyDown(KeyCode.E))
                 {
+                    Debug.Log("Grabbed");
                     interactObj.Interact();
                 }
             }
         }
+
+        StartCoroutine(FadeE());
     }
 
-    IEnumerator FadeText2(float alpha)
+    IEnumerator FadeE()
     {
+        FadeText2();
         yield return new WaitForSeconds(1f);
-        interactText.alpha = Mathf.MoveTowards(interactText.color.a, alpha, .5f * Time.deltaTime);
+    }
+    private void FadeText2()
+    {
+        interactText.alpha = Mathf.MoveTowards(interactText.color.a, targetAlpha, .5f * Time.deltaTime);
     }
 }

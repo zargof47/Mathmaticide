@@ -12,7 +12,7 @@ public class InteractTest : MonoBehaviour, Interactable
 
     public void Interact()
     {
-        Debug.Log("Grabbed");
+        //Debug.Log("Grabbed");
         interactText.CrossFadeAlpha(0f, 1f, true);
 
         obj.SetActive(true);
