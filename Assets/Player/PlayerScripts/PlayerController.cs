@@ -55,6 +55,8 @@ public class PlayerController : MonoBehaviour
 
     //Other
     private float skinWidth = 0.015f;
+    private float bufferSet = 0f;
+    private float bufferAmount;
 
 
     void OnEnable()
@@ -85,14 +87,26 @@ public class PlayerController : MonoBehaviour
         //CheckGround();
         isGrounded = characterController.isGrounded;
 
+        //Jump check
+        if (isGrounded && bufferSet > 0f)
+        {
+            bufferSet = 0f;
+            verticalVelocity = jumpForce;
+        }
+        else
+        {
+            bufferAmount = 1f;
+        }
+        bufferAmount -= Time.deltaTime;
+
         HandleGravity();
         HandleMovement();
     }
 
     void FixedUpdate()
     {
-        //textMeshProUGUI.text = Mathf.RoundToInt(characterController.velocity.magnitude).ToString();
-        textMeshProUGUI.text = ($"{Mathf.RoundToInt(verticalVelocity)}, {Mathf.RoundToInt(new Vector3(characterController.velocity.x, 0f, characterController.velocity.z).magnitude)}");
+        textMeshProUGUI.text = Mathf.RoundToInt(characterController.velocity.magnitude).ToString();
+        //textMeshProUGUI.text = ($"{Mathf.RoundToInt(verticalVelocity)}, {Mathf.RoundToInt(new Vector3(characterController.velocity.x, 0f, characterController.velocity.z).magnitude)}");
     }
 
     void StoreMovementInput(InputAction.CallbackContext context)
@@ -103,11 +117,7 @@ public class PlayerController : MonoBehaviour
 
     void JumpInput(InputAction.CallbackContext context)
     {
-        //Jump check
-        if (isGrounded)
-        {
-            verticalVelocity = jumpForce;
-        }
+        bufferSet = bufferAmount;
     }
 
     void HandleGravity()
@@ -320,47 +330,4 @@ public class PlayerController : MonoBehaviour
 
         //Debug.Log(addVelocity);
     }
-
-    /*
-     *     private void GroundCheck()
-    {
-        float distance = playerCollider.bounds.extents.y;
-
-        RaycastHit hit;
-        isGrounded = Physics.SphereCast(playerCollider.bounds.center, playerCollider.bounds.extents.x, Vector3.down, out hit, distance, groundLayer);
-
-        groundNormal = hit.normal;
-        float angle = Vector3.Angle(Vector3.up, groundNormal);
-
-        if (isGrounded)
-        {
-            isGrounded = angle < 50f;
-            onSlope = angle > 0f && isGrounded;
-        }
-        else
-        {
-            onSlope = false;
-            groundNormal = Vector3.up;
-        }
-
-
-        private void CheckGround()
-    {
-        RaycastHit hit;
-        isGrounded = Physics.SphereCast(transform.position, playerCollider.bounds.extents.y, Vector3.down, out hit, 0.2f);
-        float angle = Vector3.Angle(Vector3.up, hit.normal);
-
-        if (isGrounded)
-        {
-            //check if we are on a slope and or ground
-            isGrounded = angle < 60f;
-            onSlope = angle > 0f;
-        }
-
-        //if not on slope, make the ground vector up mimicing the normal of a flat surface
-        onSlope = false;
-        groundNormal = Vector3.up;
-    }
-
-    }*/
 }
