@@ -82,7 +82,7 @@ public class PlayerController : MonoBehaviour
         Cursor.visible = false;
     }
 
-    void Update()
+    void FixedUpdate()
     {
         //CheckGround();
         isGrounded = characterController.isGrounded;
@@ -103,7 +103,7 @@ public class PlayerController : MonoBehaviour
         HandleMovement();
     }
 
-    void FixedUpdate()
+    void Update()
     {
         textMeshProUGUI.text = Mathf.RoundToInt(characterController.velocity.magnitude).ToString();
         //textMeshProUGUI.text = ($"{Mathf.RoundToInt(verticalVelocity)}, {Mathf.RoundToInt(new Vector3(characterController.velocity.x, 0f, characterController.velocity.z).magnitude)}");
@@ -174,7 +174,7 @@ public class PlayerController : MonoBehaviour
 
 
         //Debugging
-        Debug.DrawRay(transform.position, currentVelocity, Color.pink);
+        //Debug.DrawRay(transform.position, currentVelocity, Color.pink);
         //Debug.DrawRay(transform.position, finalMove, Color.blue);
         //Debug.DrawRay(transform.position, transform.forward * 10f, Color.yellow);
 
@@ -244,8 +244,8 @@ public class PlayerController : MonoBehaviour
             //Debug.Log("hit");
             //Debug.Log(hit.collider);
 
-            Debug.DrawRay(transform.position, normalVelocity, Color.orange);
-            Debug.DrawRay(transform.position, residualVelocity, Color.purple);
+            //Debug.DrawRay(transform.position, normalVelocity, Color.orange);
+            //Debug.DrawRay(transform.position, residualVelocity, Color.purple);
             secondVelocity = normalVelocity;
             currentVelocity = normalVelocity + residualVelocity;
             addVelocity = residualVelocity;
