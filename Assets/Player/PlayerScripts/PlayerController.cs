@@ -105,8 +105,8 @@ public class PlayerController : MonoBehaviour
 
     void Update()
     {
-        textMeshProUGUI.text = Mathf.RoundToInt(characterController.velocity.magnitude).ToString();
-        //textMeshProUGUI.text = ($"{Mathf.RoundToInt(verticalVelocity)}, {Mathf.RoundToInt(new Vector3(characterController.velocity.x, 0f, characterController.velocity.z).magnitude)}");
+        //textMeshProUGUI.text = Mathf.RoundToInt(characterController.velocity.magnitude).ToString();
+        textMeshProUGUI.text = ($"{Mathf.RoundToInt(verticalVelocity)}, {Mathf.RoundToInt(new Vector3(characterController.velocity.x, 0f, characterController.velocity.z).magnitude)}");
     }
 
     void StoreMovementInput(InputAction.CallbackContext context)
@@ -198,7 +198,7 @@ public class PlayerController : MonoBehaviour
             float angle = Vector3.Angle(Vector3.up, groundNormal);
 
             //checks if we are not only just leaving the ground, but also just leaving a slope
-            if (allowRamping && wasGrounded && !isGrounded && angle > 1f)
+            if (allowRamping && wasGrounded && !isGrounded && angle > 20f)
             {
                 if (currentVelocity.y <= 0) verticalVelocity = currentVelocity.y;
                 if (currentVelocity.y > 0) verticalVelocity = currentVelocity.y + jumpForce;
